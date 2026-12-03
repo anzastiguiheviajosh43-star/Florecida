@@ -706,11 +706,11 @@ function pushPaint(){
   const b=$('pushBtn'),nt=$('pushNote');
   const who=ROLE==='xime'?'cuando Frito te mande un ramo':'cuando a '+(R.to||'ella')+' le encante tu ramo';
   if(!PUSH_URL){b.classList.add('hide');nt.textContent='';return;}
-  if(isIOS&&!standalone()){b.classList.add('hide');nt.textContent='Para recibir avisos, abre Ramo desde el ícono de tu pantalla de inicio (Safari → Compartir → Agregar a pantalla de inicio).';return;}
+  if(isIOS&&!standalone()){b.classList.add('hide');nt.textContent='Para recibir avisos, abre Florecida desde el ícono de tu pantalla de inicio (Safari → Compartir → Agregar a pantalla de inicio).';return;}
   if(!pushOK()){b.classList.add('hide');nt.textContent='Este cel no permite avisos de apps web (en iPhone se necesita iOS 16.4 o más nuevo).';return;}
   const p=Notification.permission,on=p==='granted'&&localStorage.getItem('ramo-push')==='on';
   b.classList.toggle('hide',on);
-  nt.textContent=p==='denied'?'Bloqueaste los avisos. Actívalos en Ajustes → Notificaciones → Ramo.':on?'Avisos activados: te llega una notificación '+who+'.':'Te avisamos '+who+', aunque tengas la app cerrada.';
+  nt.textContent=p==='denied'?'Bloqueaste los avisos. Actívalos en Ajustes → Notificaciones → Florecida.':on?'Avisos activados: te llega una notificación '+who+'.':'Te avisamos '+who+', aunque tengas la app cerrada.';
 }
 async function pushEnable(){
   try{
