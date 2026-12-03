@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Ramo</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Ramo">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#000000">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<style>
+/* VOICE: quiet, nocturnal, tender — a bouquet made for one person
+   IDEA: flowers sketched only with light, arranged by hand like a florist's table
+   PICTURE: full-screen WebGL point cloud bouquet; a small letter card floats above it
+   COLOUR and TYPE: black ground, the flowers lead; Cormorant italic for words of love, system sans for controls
+   LAYOUT: canvas edge to edge; title top, card under it; controls as a floating bar or an edit tray at the bottom */
+html,body{margin:0;height:100%;background:#000;overflow:hidden;color:#fff;font:14px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+button{font:inherit;color:inherit}
+.btn{appearance:none;border:1px solid rgba(255,255,255,.18);background:rgba(20,10,14,.6);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  color:#ffe6ee;font:600 14px/1 system-ui,sans-serif;min-height:44px;padding:0 15px;border-radius:22px;cursor:pointer;display:inline-flex;gap:8px;align-items:center;justify-content:center;white-space:nowrap}
+.btn:focus-visible,.chip:focus-visible,.sw:focus-visible{outline:2px solid #ffd5e2;outline-offset:3px}
+.btn.pri{background:#ffd5e2;color:#2a0812;border-color:#ffd5e2}
+.hide{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;1,500&display=swap" rel="stylesheet">
+</head>
+<body>
+<style>
+.ttl{position:fixed;top:max(16px,env(safe-area-inset-top));left:0;right:0;text-align:center;pointer-events:none;z-index:4;
+  font:500 italic clamp(24px,4.5vw,36px)/1.05 "Cormorant Garamond",Georgia,serif;color:rgba(255,236,242,.88);text-shadow:0 2px 18px #000}
+.ttl small{display:block;font:12px/1.6 system-ui,sans-serif;font-style:normal;color:rgba(255,255,255,.45);margin-top:4px}
+.env{position:fixed;top:calc(max(16px,env(safe-area-inset-top)) + 62px);left:50%;transform:translateX(-50%);z-index:5;
+  font:500 italic 17px/1 "Cormorant Garamond",Georgia,serif;padding:0 16px;animation:breathe 2.6s ease-in-out infinite}
+@keyframes breathe{50%{box-shadow:0 0 22px rgba(255,190,215,.35)}}
+.card{position:fixed;inset:0;z-index:20;display:grid;place-items:center;background:rgba(0,0,0,.55);padding:20px}
+.card .paper{max-width:380px;width:100%;background:linear-gradient(170deg,#fff8f3,#fbe9ee);color:#3a1220;border-radius:6px;padding:30px 28px 24px;
+  box-shadow:0 30px 80px rgba(0,0,0,.6);font:500 20px/1.45 "Cormorant Garamond",Georgia,serif;transform-origin:50% 0;animation:open .6s cubic-bezier(.2,.8,.2,1)}
+@keyframes open{from{transform:translateY(18px) scale(.96);opacity:0}}
+.paper h2{margin:0 0 14px;font:italic 500 30px/1.05 "Cormorant Garamond",Georgia,serif;color:#9b1b45}
+.paper p{margin:0 0 18px;white-space:pre-wrap}
+.paper .from{text-align:right;font-style:italic;margin:0}
+.paper .close{margin-top:18px;width:100%;background:#3a1220;color:#ffe6ee;border-color:#3a1220}
+.bub{position:fixed;z-index:8;max-width:230px;transform:translate(-50%,calc(-100% - 14px));background:rgba(255,246,249,.96);color:#3a1220;
+  border-radius:12px;padding:10px 13px;font:500 17px/1.3 "Cormorant Garamond",Georgia,serif;box-shadow:0 10px 30px rgba(0,0,0,.5);pointer-events:none;text-align:center}
+.bub b{display:block;font:600 11px/1.4 system-ui,sans-serif;color:#9b1b45;margin-bottom:2px}
+.bub::after{content:"";position:absolute;left:50%;bottom:-6px;width:12px;height:12px;background:inherit;transform:translateX(-50%) rotate(45deg)}
+</style>
+<div class="ttl"><span id="ttl">Para Xime</span><small id="hint">Arrastra para girar · toca una flor</small></div>
+<button class="btn env hide" id="envBtn" type="button">Abrir mensaje</button>
+<canvas id="gl" aria-label="Ramo de flores dibujado con puntos y líneas"></canvas>
+<div class="bub hide" id="bub"></div>
+<div class="card hide" id="card"><div class="paper"><h2 id="cTo"></h2><p id="cMsg"></p><p class="from" id="cFrom"></p><button class="btn close" id="cClose" type="button">Cerrar</button></div></div>
+
+<style>
+.bar{position:fixed;left:50%;transform:translateX(-50%);bottom:max(14px,env(safe-area-inset-bottom));z-index:6;display:flex;gap:8px;flex-wrap:wrap;justify-content:center;width:max-content;max-width:calc(100% - 20px)}
+.dot{width:12px;height:12px;border-radius:50%;box-shadow:0 0 10px currentColor}
+.sheet{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(max(14px,env(safe-area-inset-bottom)) + 56px);z-index:7;display:grid;gap:6px;
+  background:rgba(22,12,16,.92);border:1px solid rgba(255,255,255,.14);border-radius:16px;padding:8px;width:min(300px,calc(100% - 24px))}
+.sheet .btn{justify-content:flex-start;border-radius:10px;width:100%;background:transparent;border-color:transparent}
+.sheet .btn:hover{background:rgba(255,255,255,.07)}
+</style>
+<div class="bar" id="viewBar">
+  <button class="btn pri frito" id="editBtn" type="button">Acomodar</button>
+  <button class="btn frito" id="newBtn" type="button">Nuevo ramo</button>
+  <button class="btn frito" id="colBtn" type="button"><span class="dot" id="dot"></span><span id="mood">Colores</span></button>
+  <button class="btn pri xime" id="loveBtn" type="button">Me encantó</button>
+  <button class="btn xime" id="histBtn2" type="button">Ramos anteriores</button>
+  <button class="btn" id="moreBtn" type="button" aria-expanded="false">Más</button>
+</div>
+<div class="sheet hide" id="sheet">
+  <button class="btn frito" id="msgBtn" type="button">Escribir mensaje</button>
+  <button class="btn" id="histBtn" type="button">Ramos enviados</button>
+  <button class="btn" id="pushBtn" type="button">Activar avisos en este cel</button>
+  <button class="btn" id="pauseBtn" type="button">Pausar movimiento</button>
+  <button class="btn frito" id="copyBtn" type="button">Copiar código del ramo</button>
+  <button class="btn frito" id="pasteBtn" type="button">Abrir un código</button>
+  <button class="btn frito" id="clearBtn" type="button">Empezar ramo vacío</button>
+  <button class="btn" id="roleBtn" type="button">Cambiar de persona</button>
+  <p class="note" id="pushNote"></p>
+</div>
+<button class="btn pri send frito" id="sendBtn" type="button">Enviar a Xime</button>
+<div class="dlg hide" id="role"><div class="who"><h3>¿Quién eres?</h3><p>Así la app sabe si armas ramos o los recibes.</p>
+  <button class="btn pri" type="button" data-role="frito">Soy Frito · armo ramos</button>
+  <button class="btn" type="button" data-role="xime">Soy Xime · recibo ramos</button></div></div>
+<div class="dlg hide" id="hist"><div class="who wide"><h3 id="histT">Ramos</h3><div class="grid" id="histGrid"></div>
+  <button class="btn" type="button" id="histClose">Cerrar</button></div></div>
+
+<style>
+.tray{position:fixed;left:0;right:0;bottom:0;z-index:6;padding:10px 0 max(12px,env(safe-area-inset-bottom));
+  background:linear-gradient(to top,rgba(10,4,7,.96) 70%,rgba(10,4,7,0));display:grid;gap:8px}
+.row{display:flex;gap:8px;overflow-x:auto;padding:2px 14px;scrollbar-width:none;scroll-snap-type:x proximity}
+.row::-webkit-scrollbar{display:none}
+.chip{flex:none;scroll-snap-align:start;appearance:none;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.05);color:#ffe6ee;
+  min-height:44px;padding:0 14px;border-radius:22px;font:600 14px/1 system-ui,sans-serif;cursor:pointer;display:flex;gap:8px;align-items:center}
+.chip[aria-pressed=true]{background:#ffd5e2;color:#2a0812;border-color:#ffd5e2}
+.sw{flex:none;appearance:none;width:44px;height:44px;border-radius:50%;border:2px solid rgba(255,255,255,.15);cursor:pointer;padding:0}
+.sw[aria-pressed=true]{border-color:#fff;box-shadow:0 0 0 3px rgba(255,213,226,.35)}
+.tip{padding:0 16px;color:rgba(255,255,255,.55);font-size:13px;text-align:center}
+.tools{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;padding:0 10px}
+.tools .btn{padding:0 12px;min-width:44px}
+.done{position:fixed;top:max(14px,env(safe-area-inset-top));right:14px;z-index:7}
+</style>
+<button class="btn pri done hide" id="doneBtn" type="button">Listo</button>
+<div class="tray hide" id="tray">
+  <div class="tools hide" id="tools">
+    <button class="btn" id="tSmall" type="button" aria-label="Más pequeña">−</button>
+    <button class="btn" id="tBig" type="button" aria-label="Más grande">+</button>
+    <button class="btn" id="tL" type="button" aria-label="Inclinar a la izquierda">↶</button>
+    <button class="btn" id="tR" type="button" aria-label="Inclinar a la derecha">↷</button>
+    <button class="btn" id="tFront" type="button">Al frente</button>
+    <button class="btn" id="tNote" type="button">Nota</button>
+    <button class="btn" id="tDel" type="button">Quitar</button>
+  </div>
+  <div class="tip" id="tip">Elige una flor y toca un espacio para ponerla</div>
+  <div class="row" id="types"></div>
+  <div class="row" id="swatches"></div>
+</div>
+
+<style>
+.dlg{position:fixed;inset:0;z-index:30;display:grid;place-items:center;background:rgba(0,0,0,.6);padding:16px}
+.dlg form{width:min(400px,100%);background:#1b0e13;border:1px solid rgba(255,255,255,.14);border-radius:16px;padding:20px;display:grid;gap:12px}
+.dlg h3{margin:0;font:italic 500 26px/1.1 "Cormorant Garamond",Georgia,serif;color:#ffd5e2}
+.dlg label{display:grid;gap:5px;font-size:13px;color:rgba(255,255,255,.7)}
+.dlg input,.dlg textarea{font:16px/1.4 system-ui,sans-serif;color:#fff;background:#0d0609;border:1px solid rgba(255,255,255,.2);border-radius:10px;padding:10px 12px;width:100%;box-sizing:border-box}
+.dlg textarea{min-height:110px;resize:vertical}
+.dlg .acts{display:flex;gap:8px;justify-content:flex-end}
+.toast{position:fixed;left:50%;top:40%;transform:translate(-50%,-50%);z-index:40;background:rgba(255,246,249,.96);color:#3a1220;padding:12px 18px;border-radius:12px;font-weight:600}
+.err{position:fixed;inset:0;display:none;place-items:center;text-align:center;padding:24px;color:#ffd5e2}
+body.r-xime .frito,body.r-frito .xime{display:none!important}
+.send{position:fixed;top:max(14px,env(safe-area-inset-top));right:14px;z-index:6}
+.note{margin:4px 8px 2px;font-size:12px;line-height:1.4;color:rgba(255,255,255,.55)}
+.note:empty{display:none}
+.who{width:min(380px,100%);background:#1b0e13;border:1px solid rgba(255,255,255,.14);border-radius:16px;padding:22px;display:grid;gap:12px;text-align:center}
+.who.wide{width:min(560px,100%);max-height:80vh;overflow:auto;text-align:left}
+.who h3{margin:0;font:italic 500 28px/1.1 "Cormorant Garamond",Georgia,serif;color:#ffd5e2}
+.who p{margin:0;color:rgba(255,255,255,.6)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
+.grid button{appearance:none;border:1px solid rgba(255,255,255,.14);background:#000;border-radius:12px;padding:0 0 8px;cursor:pointer;overflow:hidden;color:#ffe6ee;font:600 12px/1.3 system-ui,sans-serif}
+.grid img{display:block;width:100%;aspect-ratio:3/4;object-fit:cover;margin-bottom:6px}
+.grid .empty{grid-column:1/-1;color:rgba(255,255,255,.6);font-size:14px}
+</style>
+<div class="dlg hide" id="dlg"><form id="dlgForm"><h3 id="dlgT"></h3><div id="dlgBody" style="display:grid;gap:12px"></div>
+  <div class="acts"><button class="btn" type="button" id="dlgNo">Cancelar</button><button class="btn pri" type="submit">Guardar</button></div></form></div>
+<div class="toast hide" id="toast"></div>
+<div class="err" id="err">Tu navegador no soporta WebGL, así que el ramo no puede dibujarse aquí.</div>
+
+<script src="config.js"></script>
+<script src="firebase-app-compat.js"></script>
+<script src="firebase-auth-compat.js"></script>
+<script src="firebase-firestore-compat.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
